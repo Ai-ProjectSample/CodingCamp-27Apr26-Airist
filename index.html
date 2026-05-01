@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense &amp; Budget Visualizer</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+
+    <!-- ===== HEADER ===== -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <span class="header-icon">💰</span>
+          <h1 class="header-title">Expense &amp; Budget Visualizer</h1>
+        </div>
+        <button id="darkModeToggle" class="btn-icon" aria-label="Toggle dark mode">
+          <span class="icon-sun">☀️</span>
+          <span class="icon-moon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+
+      <!-- ===== BALANCE SUMMARY ===== -->
+      <section class="summary-section" aria-label="Balance summary">
+        <div class="summary-card summary-card--balance">
+          <p class="summary-label">Total Balance</p>
+          <p class="summary-amount" id="totalBalance">$0.00</p>
+        </div>
+        <div class="summary-card summary-card--income">
+          <p class="summary-label">Total Income</p>
+          <p class="summary-amount" id="totalIncome">$0.00</p>
+        </div>
+        <div class="summary-card summary-card--expense">
+          <p class="summary-label">Total Expenses</p>
+          <p class="summary-amount" id="totalExpense">$0.00</p>
+        </div>
+      </section>
+
+      <!-- ===== CONTENT GRID ===== -->
+      <div class="content-grid">
+
+        <!-- LEFT COLUMN: Form + Transaction List -->
+        <div class="left-column">
+
+          <!-- EXPENSE FORM -->
+          <section class="card form-section" aria-label="Add transaction">
+            <h2 class="section-title">Add Transaction</h2>
+
+            <form id="transactionForm" novalidate>
+
+              <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <input
+                  type="text"
+                  id="description"
+                  name="description"
+                  class="form-input"
+                  placeholder="e.g. Grocery shopping"
+                  maxlength="100"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="amount" class="form-label">Amount ($)</label>
+                  <input
+                    type="number"
+                    id="amount"
+                    name="amount"
+                    class="form-input"
+                    placeholder="0.00"
+                    min="0.01"
+                    step="0.01"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="type" class="form-label">Type</label>
+                  <select id="type" name="type" class="form-select" required>
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="category" class="form-label">Category</label>
+                  <select id="category" name="category" class="form-select" required>
+                    <!-- Options are populated dynamically by JavaScript
+                         based on the selected transaction type -->
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="customCategory" class="form-label">Custom Category</label>
+                  <input
+                    type="text"
+                    id="customCategory"
+                    name="customCategory"
+                    class="form-input"
+                    placeholder="Or type your own"
+                    maxlength="50"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="date" class="form-label">Date</label>
+                <input
+                  type="date"
+                  id="date"
+                  name="date"
+                  class="form-input"
+                  required
+                />
+              </div>
+
+              <p class="form-error" id="formError" role="alert" aria-live="polite"></p>
+
+              <button type="submit" class="btn btn--primary btn--full">
+                Add Transaction
+              </button>
+
+            </form>
+          </section>
+
+          <!-- TRANSACTION LIST -->
+          <section class="card list-section" aria-label="Transaction list">
+            <div class="list-header">
+              <h2 class="section-title">Transactions</h2>
+
+              <div class="list-controls">
+                <!-- Sort -->
+                <label for="sortSelect" class="sr-only">Sort by</label>
+                <select id="sortSelect" class="form-select form-select--sm">
+                  <option value="date-desc">Newest first</option>
+                  <option value="date-asc">Oldest first</option>
+                  <option value="amount-desc">Highest amount</option>
+                  <option value="amount-asc">Lowest amount</option>
+                  <option value="name-asc">Name A–Z</option>
+                </select>
+
+                <!-- Filter by type -->
+                <label for="filterSelect" class="sr-only">Filter by type</label>
+                <select id="filterSelect" class="form-select form-select--sm">
+                  <option value="all">All</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <p class="empty-state" id="emptyState">
+              No transactions yet. Add one above!
+            </p>
+
+            <!-- List -->
+            <ul class="transaction-list" id="transactionList" aria-label="List of transactions">
+              <!-- Populated by JavaScript -->
+            </ul>
+
+            <!-- Clear all -->
+            <div class="list-footer" id="listFooter" hidden>
+              <button id="clearAllBtn" class="btn btn--danger">
+                Clear All Transactions
+              </button>
+            </div>
+          </section>
+
+        </div><!-- /left-column -->
+
+        <!-- RIGHT COLUMN: Pie Chart -->
+        <div class="right-column">
+
+          <section class="card chart-section" aria-label="Expense breakdown chart">
+            <h2 class="section-title">Spending Breakdown</h2>
+
+            <div class="chart-type-toggle">
+              <button id="btnChartExpense" class="btn btn--sm btn--active" data-chart="expense">
+                Expenses
+              </button>
+              <button id="btnChartIncome" class="btn btn--sm" data-chart="income">
+                Income
+              </button>
+            </div>
+
+            <div class="chart-wrapper">
+              <canvas id="pieChart" role="img" aria-label="Pie chart showing spending by category"></canvas>
+            </div>
+
+            <p class="chart-empty" id="chartEmpty">
+              No data to display yet.
+            </p>
+
+            <!-- Legend summary -->
+            <ul class="chart-legend" id="chartLegend" aria-label="Chart legend">
+              <!-- Populated by JavaScript -->
+            </ul>
+          </section>
+
+        </div><!-- /right-column -->
+
+      </div><!-- /content-grid -->
+
+    </main>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="site-footer">
+      <p>Expense &amp; Budget Visualizer &mdash; data stored locally in your browser.</p>
+    </footer>
+
+    <!-- Confirmation modal for delete / clear all -->
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+      <div class="modal">
+        <h3 class="modal-title" id="modalTitle">Confirm Action</h3>
+        <p class="modal-body" id="modalBody">Are you sure?</p>
+        <div class="modal-actions">
+          <button id="modalCancel" class="btn btn--secondary">Cancel</button>
+          <button id="modalConfirm" class="btn btn--danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/script.js"></script>
+  </body>
+</html>
